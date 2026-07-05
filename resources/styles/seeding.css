@@ -1,0 +1,38 @@
+.perspective-1000 { perspective: 1000px; }
+.rotate-y-180 { transform: rotateY(180deg); }
+.preserve-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; }
+
+.garden-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  pointer-events: none;
+}
+
+.shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+
+.seed-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--outline-subtle, #e5e7eb);
+  border-radius: 9999px;
+  background: #f9fbf8;
+  color: var(--on-surface-variant, #3d4b38);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.82rem;
+}
+
+.seed-chip-antonym {
+  border-color: rgba(153, 65, 85, 0.35);
+  background: rgba(255, 147, 167, 0.14);
+  color: #994155;
+}
+
+@keyframes shake {
+  10%, 90% { transform: translate3d(-1px, 0, 0); }
+  20%, 80% { transform: translate3d(2px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+  40%, 60% { transform: translate3d(4px, 0, 0); }
+}
