@@ -46,6 +46,22 @@
             </article>
           </div>
         </div>
+        <section class="profile-card backup-card" aria-labelledby="backup-title">
+          <h2 class="profile-title" id="backup-title">Save your progress</h2>
+          <p class="profile-subtitle">Keep a backup in Files, iCloud Drive, or another safe place. You can restore it on this or another device.</p>
+          <div class="backup-actions">
+            <button class="backup-button" id="export-backup" type="button">
+              <span class="material-symbols-outlined" aria-hidden="true">download</span>
+              Export backup
+            </button>
+            <button class="backup-button secondary" id="import-backup" type="button">
+              <span class="material-symbols-outlined" aria-hidden="true">upload</span>
+              Import backup
+            </button>
+            <input id="backup-file" type="file" accept="application/json,.json" hidden />
+          </div>
+          <p class="backup-status" id="backup-status" role="status" aria-live="polite"></p>
+        </section>
         <div class="decor right" aria-hidden="true">
           <span class="material-symbols-outlined">local_florist</span>
         </div>

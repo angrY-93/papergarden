@@ -29,6 +29,48 @@
   font-family: "Plus Jakarta Sans", sans-serif;
 }
 
+.backup-card {
+  margin-top: 1rem;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.backup-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: 0.7rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--primary-deep);
+  color: white;
+  font: 600 0.82rem "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+}
+
+.backup-button.secondary {
+  border: 1px solid var(--outline-subtle);
+  background: #f7faf5;
+  color: var(--primary-deep);
+}
+
+.backup-button:focus-visible {
+  outline: 3px solid var(--primary-container);
+  outline-offset: 2px;
+}
+
+.backup-status {
+  min-height: 1.2em;
+  margin: 0.75rem 0 0;
+  color: var(--on-surface-variant);
+  font: 0.78rem "Plus Jakarta Sans", sans-serif;
+}
+
 .profile-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

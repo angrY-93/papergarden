@@ -74,6 +74,73 @@
     });
   }
 
+  async function readAllSessions() {
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(SESSION_STORE, "readonly");
+      const request = transaction.objectStore(SESSION_STORE).getAll();
+
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function exportBackup() {
+    return {
+      format: "paper-garden-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      activeSessionId: localStorage.getItem("paper-garden-active-session-id"),
+      progress: await readAllProgress(),
+      sessions: await readAllSessions(),
+    };
+  }
+
+  function validateBackup(backup) {
+    if (!backup || backup.format !== "paper-garden-backup" || backup.version !== 1) {
+      throw new Error("This is not a Paper Garden backup file.");
+    }
+
+    if (!Array.isArray(backup.progress) || !Array.isArray(backup.sessions)) {
+      throw new Error("The backup file is missing progress or session data.");
+    }
+
+    if (backup.progress.some((record) => !record || typeof record.wordId !== "string")) {
+      throw new Error("The backup contains invalid progress records.");
+    }
+
+    if (backup.sessions.some((session) => !session || typeof session.sessionId !== "string")) {
+      throw new Error("The backup contains invalid session records.");
+    }
+  }
+
+  async function importBackup(backup) {
+    validateBackup(backup);
+    const db = await openDatabase();
+    const progress = backup.progress.map(normalizeRecord).filter(Boolean);
+
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction([PROGRESS_STORE, SESSION_STORE], "readwrite");
+      transaction.objectStore(PROGRESS_STORE).clear();
+      transaction.objectStore(SESSION_STORE).clear();
+      progress.forEach((record) => transaction.objectStore(PROGRESS_STORE).put(record));
+      backup.sessions.forEach((session) => transaction.objectStore(SESSION_STORE).put(session));
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error("Import was aborted."));
+    });
+
+    if (backup.activeSessionId && backup.sessions.some((session) => (
+      session.sessionId === backup.activeSessionId && session.status === "active"
+    ))) {
+      localStorage.setItem("paper-garden-active-session-id", backup.activeSessionId);
+    } else {
+      localStorage.removeItem("paper-garden-active-session-id");
+    }
+
+    return { progressCount: progress.length, sessionCount: backup.sessions.length };
+  }
+
   function asNumber(value, fallback = 0) {
     return Number.isFinite(value) ? value : fallback;
   }
@@ -164,6 +231,8 @@
     readAllProgress,
     readProgress,
     writeProgress,
+    exportBackup,
+    importBackup,
     recordAttempt,
     toStatusForSelection,
     getMasteryScore,

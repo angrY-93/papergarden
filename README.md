@@ -38,6 +38,10 @@ Status meaning:
 - `learning`: seen in watering/pruning but not mastered yet
 - `mastered`: `masteryScore > 0.95`
 
+### Backing up progress
+
+IndexedDB is local to a browser profile and can be cleared by iPadOS or browser storage cleanup. To preserve progress, open **Profile** and choose **Export backup**. Save the downloaded JSON file in Files, iCloud Drive, or another safe location. On a new device, or after progress is lost, choose **Import backup** and select that file. Importing replaces the progress and session data currently on the device, after confirmation.
+
 Mastery score formula:
 
 - `masteryScore = correctCount / attemptCount`
