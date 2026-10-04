@@ -91,7 +91,6 @@
     try {
       await window.PaperGardenSessionStore.startNewSession({
         batchSize: 10,
-        newTarget: 5,
       });
       renderHomeStageIndicators(null);
       window.location.href = "seeding.html";

@@ -40,17 +40,11 @@
     let inProgressCount = 0;
 
     words.forEach((word) => {
-      const record = progressByWordId.get(word.id);
-      const mastery = window.PaperGardenProgressStore.getMasteryScore(record);
-      const attempts = record && Number.isFinite(record.attemptCount)
-        ? record.attemptCount
-        : record && Number.isFinite(record.seenCount)
-          ? record.seenCount
-          : 0;
+      const status = window.PaperGardenProgressStore.getStatus(progressByWordId.get(word.id));
 
-      if (attempts <= 0) {
+      if (status === "new") {
         unseenCount += 1;
-      } else if (mastery > 0.95) {
+      } else if (status === "mastered") {
         masteredCount += 1;
       } else {
         inProgressCount += 1;

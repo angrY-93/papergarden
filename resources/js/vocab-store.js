@@ -1,5 +1,6 @@
 (function () {
-  const DATA_URL = "resources/data/vocab-v2.jsonl";
+  // vocab-v2: words from the GL flashcards. vocab-pdf: the 11+ list, content model-generated.
+  const DATA_URLS = ["resources/data/vocab-v2.jsonl", "resources/data/vocab-pdf.jsonl"];
   let cachedWords = null;
 
   function normalizeDefinition(definition) {
@@ -36,18 +37,15 @@
     };
   }
 
-  async function loadWords() {
-    if (cachedWords) {
-      return cachedWords;
-    }
-
-    const response = await fetch(DATA_URL, { cache: "no-cache" });
+  async function loadFile(url) {
+    const fileName = url.split("/").pop();
+    const response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) {
-      throw new Error(`Unable to load vocabulary data: ${response.status}`);
+      throw new Error(`Unable to load vocabulary data ${fileName}: ${response.status}`);
     }
 
     const text = await response.text();
-    const words = text
+    return text
       .trim()
       .split("\n")
       .filter((line) => line.trim())
@@ -55,17 +53,26 @@
         try {
           return JSON.parse(line);
         } catch (e) {
-          throw new Error(`vocab-v2.jsonl: invalid JSON on line ${index + 1}: ${e.message}`);
+          throw new Error(`${fileName}: invalid JSON on line ${index + 1}: ${e.message}`);
         }
       })
       .filter((record) => {
         if (!record.id || !record.word || !Array.isArray(record.definitions)) {
-          console.warn(`vocab-v2.jsonl: skipping record missing id/word/definitions`, record);
+          console.warn(`${fileName}: skipping record missing id/word/definitions`, record);
           return false;
         }
         return true;
       })
       .map(normalizeWord);
+  }
+
+  async function loadWords() {
+    if (cachedWords) {
+      return cachedWords;
+    }
+
+    const files = await Promise.all(DATA_URLS.map(loadFile));
+    const words = files.flat();
 
     cachedWords = words;
     return cachedWords;

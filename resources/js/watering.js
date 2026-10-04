@@ -156,7 +156,7 @@
   async function resetPage() {
     const total = wateringWordIds.length;
     if (currentIndex >= total) {
-      window.location.href = "pruning.html";
+      window.location.href = "spelling.html";
       return;
     }
 
@@ -181,7 +181,7 @@
     currentIndex = session.stageCursor.watering || 0;
 
     if (currentIndex >= session.wordIds.length) {
-      window.location.href = "pruning.html";
+      window.location.href = "spelling.html";
       return;
     }
 

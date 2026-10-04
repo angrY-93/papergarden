@@ -76,94 +76,53 @@
     return `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   }
 
-  function pickFromPool(pool, count, usedSet) {
-    const available = pool.filter((item) => !usedSet.has(item.id));
-    const picked = window.PaperGardenVocabStore.pickRandomItems(available, count);
-    picked.forEach((item) => usedSet.add(item.id));
-    return picked;
-  }
-
-  function pickWeightedFromPool(pool, count, usedSet, getWeight) {
-    const available = pool.filter((item) => !usedSet.has(item.id));
-    const picked = [];
-
-    while (picked.length < count && available.length > 0) {
-      let totalWeight = 0;
-      const weighted = available.map((item) => {
-        const rawWeight = getWeight(item);
-        const weight = Number.isFinite(rawWeight) && rawWeight > 0 ? rawWeight : 1;
-        totalWeight += weight;
-        return { item, weight };
-      });
-
-      const threshold = Math.random() * totalWeight;
-      let accumulator = 0;
-      let selectedIndex = weighted.length - 1;
-
-      for (let index = 0; index < weighted.length; index += 1) {
-        accumulator += weighted[index].weight;
-        if (accumulator >= threshold) {
-          selectedIndex = index;
-          break;
-        }
-      }
-
-      const [selected] = available.splice(selectedIndex, 1);
-      picked.push(selected);
-      usedSet.add(selected.id);
-    }
-
-    return picked;
-  }
-
-  async function buildBatch(words, batchSize, newTarget) {
-    void newTarget;
+  // Order of priority: words she is struggling with that are due, then new words
+  // (ones she marked "unsure" in the sort first), then due check-ups of well-known words.
+  // If that still doesn't fill a batch, take the words due soonest.
+  async function buildBatch(words, batchSize) {
+    const store = window.PaperGardenProgressStore;
     const nowMs = Date.now();
-    const progressList = await window.PaperGardenProgressStore.readAllProgress();
-    const progressByWordId = new Map(progressList.map((entry) => [entry.wordId, entry]));
+    const progressList = await store.readAllProgress();
+    const progressByWordId = new Map(
+      progressList.map((entry) => [entry.wordId, store.normalizeRecord(entry)])
+    );
 
-    const nonMasteredPool = [];
-    const masteredPool = [];
+    const dueLearning = [];
+    const newUnsure = [];
+    const newUnsorted = [];
+    const dueMastered = [];
+    const notDue = [];
 
     words.forEach((word) => {
-      const progress = progressByWordId.get(word.id);
-      const bucket = window.PaperGardenProgressStore.toStatusForSelection(progress, nowMs);
-
-      if (bucket === "mastered") {
-        masteredPool.push(word);
+      const record = progressByWordId.get(word.id);
+      if (!record || record.box === 0) {
+        (record && record.sorted === "unsure" ? newUnsure : newUnsorted).push(word);
+      } else if (record.nextReviewAt > nowMs) {
+        notDue.push({ word, nextReviewAt: record.nextReviewAt });
+      } else if (record.box < 4) {
+        dueLearning.push({ word, box: record.box });
       } else {
-        nonMasteredPool.push(word);
+        dueMastered.push(word);
       }
     });
 
-    const pickedIds = new Set();
-    const weightedLearningWords = pickWeightedFromPool(
-      nonMasteredPool,
-      Math.min(batchSize, nonMasteredPool.length),
-      pickedIds,
-      (word) => {
-        const progress = progressByWordId.get(word.id);
-        const mastery = window.PaperGardenProgressStore.getMasteryScore(progress);
-        return 1 + (1 - mastery) * 9;
-      }
-    );
+    const shuffle = window.PaperGardenVocabStore.pickRandomItems;
+    const ordered = [
+      ...shuffle(dueLearning, dueLearning.length).sort((x, y) => x.box - y.box).map((x) => x.word),
+      ...shuffle(newUnsure, newUnsure.length),
+      ...shuffle(newUnsorted, newUnsorted.length),
+      ...shuffle(dueMastered, dueMastered.length),
+      ...notDue.sort((x, y) => x.nextReviewAt - y.nextReviewAt).map((x) => x.word),
+    ];
 
-    const remainingAfterLearning = Math.max(0, batchSize - weightedLearningWords.length);
-    const masteredWords = pickFromPool(masteredPool, remainingAfterLearning, pickedIds);
-
-    const fallbackPool = [...nonMasteredPool, ...masteredPool];
-    const remainingFallbackSlots = Math.max(0, batchSize - (weightedLearningWords.length + masteredWords.length));
-    const fallbackWords = pickFromPool(fallbackPool, remainingFallbackSlots, pickedIds);
-
-    return [...weightedLearningWords, ...masteredWords, ...fallbackWords].map((word) => word.id);
+    return ordered.slice(0, batchSize).map((word) => word.id);
   }
 
   async function startNewSession(options = {}) {
     const batchSize = options.batchSize || 10;
-    const newTarget = options.newTarget || 5;
     const words = await window.PaperGardenVocabStore.loadWords();
 
-    const wordIds = await buildBatch(words, batchSize, newTarget);
+    const wordIds = await buildBatch(words, batchSize);
     const session = {
       sessionId: randomId(),
       status: "active",
@@ -175,6 +134,7 @@
       stageCursor: {
         seeding: 0,
         watering: 0,
+        spelling: 0,
         pruning: 0,
       },
     };

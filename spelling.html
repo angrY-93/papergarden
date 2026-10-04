@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Spelling Practice - Paper Garden</title>
+<script src="resources/js/tailwind-config.js"></script>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="resources/styles/common.css" rel="stylesheet">
+<link href="resources/styles/spelling.css" rel="stylesheet">
+  </head>
+<body class="grainy font-body-md text-on-background min-h-screen flex flex-col items-center">
+<header class="w-full max-w-md px-container-padding py-4 flex flex-col gap-4 sticky top-0 bg-background-off-white z-40">
+<div class="flex items-center justify-between">
+<button class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-container-low transition-colors" onclick="history.back()">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="font-display-lg-mobile text-display-lg-mobile text-primary">Planting Time</h1>
+<div class="w-10"></div>
+</div>
+<div class="w-full h-2 bg-secondary-container rounded-full overflow-hidden">
+<div class="h-full bg-primary-container w-0 transition-all duration-700 ease-out" id="progress-bar" style="width: 0%;"></div>
+</div>
+</header>
+<main class="w-full max-w-md flex-grow flex flex-col gap-6 px-container-padding py-8 pb-40">
+<div class="bg-surface-white rounded-xl p-inner-card-padding shadow-sm border border-border-subtle flex flex-col gap-4 text-center">
+<p class="text-label-md font-label-md text-primary uppercase tracking-wider" id="spell-pos"></p>
+<p class="text-on-surface text-lg leading-relaxed" id="spell-definition"></p>
+<p class="font-display-lg-mobile text-display-lg-mobile leading-relaxed" id="spell-sentence"></p>
+<button class="self-center flex items-center gap-2 px-5 h-12 rounded-full border-2 border-border-subtle bg-surface-white text-on-surface active:scale-95 transition-all" id="speak-btn" type="button">
+<span class="material-symbols-outlined">volume_up</span>
+<span class="font-button-text text-button-text">Hear the word</span>
+</button>
+</div>
+
+<!-- Autocorrect, autocapitalise and spellcheck are off so the iPad keyboard doesn't fix her spelling for her. -->
+<form class="flex flex-col gap-4" id="spell-form">
+<input class="spell-input w-full h-16 px-6 rounded-full border-2 border-border-subtle bg-surface-white text-center text-2xl text-on-surface"
+  id="spell-input" type="text" name="spell-answer"
+  autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"
+  aria-label="Type the missing word">
+<button class="w-full h-14 bg-primary text-on-primary rounded-full font-button-text text-button-text active:scale-95 transition-all" id="check-btn" type="submit">Check</button>
+</form>
+
+<div class="hidden flex-col gap-2 text-center" id="spell-feedback">
+<p class="text-label-md font-label-md text-on-surface-variant" id="spell-feedback-text"></p>
+<p class="spell-diff text-3xl tracking-wide" id="spell-answer-diff"></p>
+<p class="spell-diff text-xl tracking-wide text-on-surface-variant" id="spell-attempt-diff"></p>
+</div>
+</main>
+
+<div class="fixed left-1/2 w-full max-w-md bg-surface-container-highest rounded-t-[2rem] p-inner-card-padding" id="success-drawer">
+<div class="flex items-center gap-4 mb-6">
+<div class="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container">
+<span class="material-symbols-outlined text-[32px]">check_circle</span>
+</div>
+<div>
+<h3 class="font-button-text text-[20px] text-on-primary-container" id="success-title">Well spelt!</h3>
+<p class="text-label-md font-label-md text-on-surface-variant">The seed is in the ground.</p>
+</div>
+</div>
+<button class="w-full h-14 bg-primary text-on-primary rounded-full font-button-text text-button-text active:scale-95 transition-all" id="continue-btn" type="button">
+            Continue
+        </button>
+</div>
+<nav id="app-footer"></nav>
+<script src="resources/js/footer.js"></script>
+<script src="resources/js/vocab-store.js"></script>
+<script src="resources/js/progress-store.js"></script>
+<script src="resources/js/session-store.js"></script>
+<script src="resources/js/spelling.js"></script>
+</body></html>

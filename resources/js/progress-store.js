@@ -74,6 +74,16 @@
     });
   }
 
+  async function deleteProgress(wordId) {
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(PROGRESS_STORE, "readwrite");
+      transaction.objectStore(PROGRESS_STORE).delete(wordId);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+  }
+
   async function readAllSessions() {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
@@ -141,8 +151,30 @@
     return { progressCount: progress.length, sessionCount: backup.sessions.length };
   }
 
+  // Leitner boxes. Box 0 = never practised; a correct answer on a due word moves it up a box
+  // and pushes the next review out by INTERVAL_DAYS[box]; a wrong answer sends it back to box 1.
+  const INTERVAL_DAYS = [0, 1, 2, 4, 8, 16];
+  const MAX_BOX = INTERVAL_DAYS.length - 1;
+  const MASTERED_BOX = 4;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
   function asNumber(value, fallback = 0) {
     return Number.isFinite(value) ? value : fallback;
+  }
+
+  // Reviews fall due at local midnight, so practising at 6pm vs 7pm doesn't shift tomorrow's words.
+  function dayStartPlus(nowMs, days) {
+    const date = new Date(nowMs);
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + days);
+    return date.getTime();
+  }
+
+  function statusForBox(box, attemptCount) {
+    if (box >= MASTERED_BOX) {
+      return "mastered";
+    }
+    return box > 0 || attemptCount > 0 ? "learning" : "new";
   }
 
   function normalizeRecord(record) {
@@ -157,14 +189,21 @@
       asNumber(record.correctCount, legacyCorrect)
     );
     const masteryScore = attemptCount > 0 ? correctCount / attemptCount : 0;
-    const status = masteryScore > 0.95 ? "mastered" : attemptCount > 0 ? "learning" : "new";
+
+    // Records from before boxes existed: map the old accuracy ratio onto a box, due now.
+    let box = asNumber(record.box, NaN);
+    if (!Number.isFinite(box)) {
+      box = attemptCount <= 0 ? 0 : masteryScore > 0.95 ? 3 : 1;
+    }
 
     return {
       ...record,
       attemptCount,
       correctCount,
       masteryScore,
-      status,
+      box,
+      nextReviewAt: asNumber(record.nextReviewAt, 0),
+      status: statusForBox(box, attemptCount),
     };
   }
 
@@ -173,58 +212,73 @@
     return normalized ? normalized.masteryScore : 0;
   }
 
-  function isMastered(record) {
-    return getMasteryScore(record) > 0.95;
+  function getStatus(record) {
+    const normalized = normalizeRecord(record);
+    return normalized ? normalized.status : "new";
   }
 
-  function toStatusForSelection(record, nowMs) {
-    void nowMs;
-    if (!record) {
-      return "new";
-    }
+  function isMastered(record) {
+    return getStatus(record) === "mastered";
+  }
 
+  function isDue(record, nowMs) {
     const normalized = normalizeRecord(record);
-    if (!normalized || normalized.attemptCount <= 0) {
-      return "new";
-    }
-
-    if (normalized.masteryScore > 0.95) {
-      return "mastered";
-    }
-
-    return "learning";
+    return !normalized || normalized.nextReviewAt <= nowMs;
   }
 
   async function recordAttempt(wordId, isCorrect) {
     const nowMs = Date.now();
-    const existing = normalizeRecord(await readProgress(wordId));
+    const current = normalizeRecord(await readProgress(wordId)) || normalizeRecord({ wordId });
 
-    const current = existing || {
+    const nextAttemptCount = current.attemptCount + 1;
+    const nextCorrectCount = current.correctCount + (isCorrect ? 1 : 0);
+
+    // A word is practised in several stages per session; only the first correct answer
+    // while due promotes it, otherwise one session would push a new word up three boxes.
+    let { box, nextReviewAt } = current;
+    if (!isCorrect) {
+      box = 1;
+      nextReviewAt = dayStartPlus(nowMs, INTERVAL_DAYS[1]);
+    } else if (nextReviewAt <= nowMs) {
+      box = Math.min(box + 1, MAX_BOX);
+      nextReviewAt = dayStartPlus(nowMs, INTERVAL_DAYS[box]);
+    }
+
+    const updated = {
+      ...current,
+      seenCount: asNumber(current.seenCount, 0) + 1,
+      attemptCount: nextAttemptCount,
+      correctCount: nextCorrectCount,
+      masteryScore: nextCorrectCount / nextAttemptCount,
+      lastSeenAt: nowMs,
+      box,
+      nextReviewAt,
+      status: statusForBox(box, nextAttemptCount),
+    };
+
+    await writeProgress(updated);
+    return updated;
+  }
+
+  // Quick first pass over the list. "Known" words skip ahead to the mastered box and come back
+  // once as a check; "unsure" words stay new but are introduced before unsorted ones.
+  async function recordSort(wordId, isKnown) {
+    const nowMs = Date.now();
+    const box = isKnown ? MASTERED_BOX : 0;
+    const record = {
       wordId,
-      status: "new",
       seenCount: 0,
       attemptCount: 0,
       correctCount: 0,
       masteryScore: 0,
       lastSeenAt: null,
+      sorted: isKnown ? "known" : "unsure",
+      box,
+      nextReviewAt: isKnown ? dayStartPlus(nowMs, INTERVAL_DAYS[box]) : 0,
+      status: statusForBox(box, 0),
     };
-
-    const nextAttemptCount = (current.attemptCount || 0) + 1;
-    const nextCorrectCount = (current.correctCount || 0) + (isCorrect ? 1 : 0);
-    const nextMasteryScore = nextCorrectCount / nextAttemptCount;
-
-    const updated = {
-      ...current,
-      seenCount: (current.seenCount || 0) + 1,
-      attemptCount: nextAttemptCount,
-      correctCount: nextCorrectCount,
-      masteryScore: nextMasteryScore,
-      lastSeenAt: nowMs,
-      status: nextMasteryScore > 0.95 ? "mastered" : "learning",
-    };
-
-    await writeProgress(updated);
-    return updated;
+    await writeProgress(record);
+    return record;
   }
 
   window.PaperGardenProgressStore = {
@@ -234,8 +288,12 @@
     exportBackup,
     importBackup,
     recordAttempt,
-    toStatusForSelection,
+    recordSort,
+    deleteProgress,
+    normalizeRecord,
     getMasteryScore,
+    getStatus,
     isMastered,
+    isDue,
   };
 })();

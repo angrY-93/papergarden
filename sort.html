@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Sort Words - Paper Garden</title>
+<script src="resources/js/tailwind-config.js"></script>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="resources/styles/common.css" rel="stylesheet">
+<link href="resources/styles/spelling.css" rel="stylesheet">
+  </head>
+<body class="grainy font-body-md text-on-background min-h-screen flex flex-col items-center">
+<header class="w-full max-w-md px-container-padding py-4 flex flex-col gap-2 sticky top-0 bg-background-off-white z-40">
+<div class="flex items-center justify-between">
+<a class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-container-low transition-colors" href="index.html">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</a>
+<h1 class="font-display-lg-mobile text-display-lg-mobile text-primary">Sort the Seeds</h1>
+<div class="w-10"></div>
+</div>
+<p class="text-center text-label-md font-label-md text-on-surface-variant" id="sort-count"></p>
+</header>
+<main class="w-full max-w-md flex-grow flex flex-col gap-6 px-container-padding py-8 pb-40">
+<p class="text-center text-on-surface-variant">Do you know what this word means, and could you use it in a sentence?</p>
+<div class="bg-surface-white rounded-xl p-inner-card-padding shadow-sm border border-border-subtle min-h-[180px] flex items-center justify-center">
+<p class="font-display-lg-mobile text-[40px] text-on-surface text-center break-words" id="sort-word"></p>
+</div>
+<div class="grid grid-cols-2 gap-stack-gap" id="sort-buttons">
+<button class="h-16 bg-surface-white border-2 border-border-subtle rounded-full font-button-text text-button-text text-on-surface active:scale-95 transition-all" id="unsure-btn" type="button">Not sure</button>
+<button class="h-16 bg-primary text-on-primary rounded-full font-button-text text-button-text active:scale-95 transition-all" id="known-btn" type="button">I know it</button>
+</div>
+<button class="self-center flex items-center gap-1 text-on-surface-variant disabled:opacity-30" id="undo-btn" type="button" disabled>
+<span class="material-symbols-outlined">undo</span>
+<span class="font-label-md text-label-md">Undo</span>
+</button>
+<div class="mt-8 flex flex-col items-center gap-1 text-center">
+<p class="text-label-md font-label-md text-on-surface-variant">For a grown-up: copy the "not sure" words to make new cards from.</p>
+<button class="px-5 h-11 rounded-full border-2 border-border-subtle bg-surface-white text-on-surface font-label-md active:scale-95 transition-all" id="copy-btn" type="button">Copy "not sure" list</button>
+<p class="text-label-md font-label-md text-on-surface-variant" id="copy-status"></p>
+<textarea class="hidden w-full h-40 p-3 rounded-lg border border-border-subtle text-sm" id="copy-fallback" readonly></textarea>
+</div>
+</main>
+<nav id="app-footer"></nav>
+<script src="resources/js/footer.js"></script>
+<script src="resources/js/vocab-store.js"></script>
+<script src="resources/js/progress-store.js"></script>
+<script src="resources/js/sort.js"></script>
+</body></html>
